@@ -1,13 +1,11 @@
 /* Copyright (c) 2020 voxgig and other contributors, MIT License */
-/* $lab:coverage:off$ */
 'use strict';
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.make_cmd_save_history_msg = void 0;
+exports.make_cmd_save_history_msg = make_cmd_save_history_msg;
 const intern_1 = __importDefault(require("./intern"));
-/* $lab:coverage:on$ */
 // TODO: this should not be necessary
 // https://github.com/senecajs/seneca/issues/873
 function make_cmd_save_history_msg(options) {
@@ -16,14 +14,14 @@ function make_cmd_save_history_msg(options) {
         let entity$ = msg.ent.entity$ = (msg.ent.entity$ || intern_1.default.canon(msg));
         // Avoid infinite loops
         if (entity$.endsWith('sys/entver')) {
-            return this.prior(msg, meta);
+            return this.prior(msg);
         }
         let ent = seneca.entity(msg.ent);
         // TODO seneca-entity should return null, thus removing need for ?:
         // let entprev = null == ent.id ? null : await ent.load$(ent.id)
         let entprev = await ent.load$(ent.id);
         // Return this entity.
-        let orig_entout = await this.prior(msg, meta);
+        let orig_entout = await this.prior(msg);
         // Snapshot: use this to generate version.
         let entout = orig_entout.clone$();
         let changed = []; // changed fields
@@ -51,7 +49,7 @@ function make_cmd_save_history_msg(options) {
         let who = null == options.build_who
             ? {}
             : options.build_who.call(this, entprev, changed, entout, ...arguments);
-        let what = null == options.build_who
+        let what = null == options.build_what
             ? {}
             : options.build_what.call(this, entprev, changed, entout, ...arguments);
         let histspec = {
@@ -71,7 +69,9 @@ function make_cmd_save_history_msg(options) {
             await intern_1.default.history(histspec);
         }
         else {
-            intern_1.default.history(histspec);
+            // The save has replied, so there is no caller to pass an error to.
+            // Not handling it would stop the process.
+            intern_1.default.history(histspec).catch((err) => seneca.log.error('history-error', entity$, err));
         }
         // NOTE: return the original, which may be safely changed by calling code, since
         // it is not used to create the version later (if not waiting).
@@ -178,5 +178,4 @@ function make_cmd_save_history_msg(options) {
           */
     };
 }
-exports.make_cmd_save_history_msg = make_cmd_save_history_msg;
 //# sourceMappingURL=make_cmd_save_history_msg.js.map

@@ -6,7 +6,6 @@
 [![npm version](https://img.shields.io/npm/v/@seneca/entity-history.svg)](https://npmjs.com/package/@seneca/entity-history)
 [![build](https://github.com/senecajs/seneca-entity-history/actions/workflows/build.yml/badge.svg)](https://github.com/senecajs/seneca-entity-history/actions/workflows/build.yml)
 [![Known Vulnerabilities](https://snyk.io/test/github/senecajs/seneca-entity-history/badge.svg)](https://snyk.io/test/github/senecajs/seneca-entity-history)
-[![Coverage Status](https://coveralls.io/repos/github/senecajs/seneca-entity-history/badge.svg?branch=main)](https://coveralls.io/github/senecajs/seneca-entity-history?branch=main)
 [![Maintainability](https://api.codeclimate.com/v1/badges/0b1990c4264d66b01c50/maintainability)](https://codeclimate.com/github/senecajs/seneca-entity-history/maintainability)
 [![DeepScan grade](https://deepscan.io/api/teams/5016/projects/14231/branches/259194/badge/grade.svg)](https://deepscan.io/dashboard#view=project&tid=5016&pid=14231&bid=259194)
 
@@ -15,15 +14,44 @@
 
 ## Install
 
+Version 0.8 requires Seneca 4 and `@seneca/entity` 29 (Node.js 24 or later).
+Seneca 3 users stay on `@seneca/entity-history@0.7`.
+
 ```sh
-npm install @seneca/entity-history
+npm install seneca@^4 @seneca/entity @seneca/entity-history
 ```
 
 ## Quick Example
 
+Load `@seneca/entity`, and your entity store, before this plugin.
+
 ```js
-require('seneca')()
-  .use('@seneca/entity-history')
+const Seneca = require('seneca')
+
+const seneca = Seneca()
+  .use('@seneca/entity')
+  .use('@seneca/entity-history', {
+    ents: ['base:shop'], // track every entity with base `shop`
+    wait: true, // save$ waits until the version is stored
+  })
+
+async function run() {
+  await seneca.ready()
+
+  const item = await seneca.entity('shop/item', { price: 1 }).save$()
+  item.price = 2
+  await item.save$()
+
+  const out = await seneca.post('sys:entity,rig:history,entity:history', {
+    ent: item,
+  })
+  console.log(out.items.map((version) => version.changed))
+  // [ [ 'price' ], [] ]
+
+  await seneca.close()
+}
+
+run()
 ```
 
 ## More Examples
@@ -46,11 +74,28 @@ If you're using this module and need help, you can:
 
 ### Options
 
-* `` : object <i><small>"&nbsp;"</small></i>
+* `ents` : array of strings <i><small>`[]`</small></i>. The entities to
+  track, each as a message pattern of `zone`, `base` and `name`, such as
+  `base:shop` or `base:shop,name:item`. No entity is tracked by default.
+  Quote a value that is a number: `name:"2024"`.
+* `wait` : boolean <i><small>`false`</small></i>. Reply to the save message
+  only when the version is stored. Without it the version is stored in
+  parallel, and an error while storing it is logged as `history-error`. To
+  wait for one save only, set `custom$: { history: { wait: true } }` on the
+  entity.
+* `build_who` : function, optional. Returns the `who` object of the version,
+  such as the user that made the change.
+* `build_what` : function, optional. Returns the `what` object of the version,
+  such as a description of the change.
+
+`build_who` and `build_what` are called with the arguments `(previous,
+changed, entity, msg, meta)`: the entity before the save (`null` for a new
+entity), the names of the changed fields, the saved entity, and the save
+message with its meta data.
 
 Set plugin options when loading with:
 ```js
-seneca.use('entity-history', { name: value, ... })
+seneca.use('@seneca/entity-history', { name: value, ... })
 
 ```
 
@@ -63,9 +108,10 @@ seneca.use('entity-history', { name: value, ... })
 
 ### Action Patterns
 
-* [role:entity,cmd:save](#-roleentitycmdsave-)
-* [sys:enthist,enthist:list](#-sysenthistenthistlist-)
-* [sys:enthist,entity:restore](#-sysenthistentityrestore-)
+* [sys:entity,cmd:save](#-sysentitycmdsave-)
+* [sys:entity,rig:history,entity:history](#-sysentityrighistoryentityhistory-)
+* [sys:entity,rig:history,entity:load](#-sysentityrighistoryentityload-)
+* [sys:entity,rig:history,entity:restore](#-sysentityrighistoryentityrestore-)
 
 <!--END:action-list-->
 
@@ -73,19 +119,30 @@ seneca.use('entity-history', { name: value, ... })
 
 ### Action Descriptions
 
-### &laquo; `role:entity,cmd:save` &raquo;
+### &laquo; `sys:entity,cmd:save` &raquo;
 
-No description provided.
-
-----------
-### &laquo; `sys:enthist,enthist:list` &raquo;
-
-No description provided.
+Added for each entry of the `ents` option. Saves the entity, then stores the
+new version in `sys/entver`.
 
 ----------
-### &laquo; `sys:enthist,entity:restore` &raquo;
+### &laquo; `sys:entity,rig:history,entity:history` &raquo;
 
-No description provided.
+List the versions of the entity `ent`, latest first. `size` limits the number
+of versions (default 111), and `data: true` includes the entity data of each
+version. With `diff: { ver_id }` the list holds that version and the later
+ones, and `changed` and `fields` are the union of the fields in the list.
+
+----------
+### &laquo; `sys:entity,rig:history,entity:load` &raquo;
+
+Load the version `ent.ver_id` of the entity `ent.ent_id`, or the current
+version if there is no `ent.ver_id`.
+
+----------
+### &laquo; `sys:entity,rig:history,entity:restore` &raquo;
+
+Save the data of the version `ent.ver_id` as the current data of the entity
+`ent.ent_id`. This makes a new version.
 
 ----------
 
@@ -97,8 +154,12 @@ The [Senecajs org](https://github.com/senecajs/) encourages open participation. 
 
 ### Running tests
 
+The tests run on the Node.js test runner (Node.js 24 or later).
+
 ```sh
-npm run test
+npm install
+npm run build
+npm test
 ```
 
 ## Background

@@ -1,8 +1,5 @@
 /* Copyright (c) 2020 voxgig and other contributors, MIT License */
-/* $lab:coverage:off$ */
 'use strict'
-
-/* $lab:coverage:on$ */
 
 
 export async function entity_restore_msg(msg: {
@@ -64,6 +61,9 @@ export async function entity_restore_msg(msg: {
 }
 
 
+/* node:coverage disable */
+// Design notes: no code below.
+
 /*
 let $ = seneca.proc()
 $`
@@ -79,7 +79,6 @@ $`
   out.ok = out.item?
 `
 */
-
 
 
 /*

@@ -1,8 +1,6 @@
 /* Copyright (c) 2020 voxgig and other contributors, MIT License */
-/* $lab:coverage:off$ */
 'use strict';
 Object.defineProperty(exports, "__esModule", { value: true });
-/* $lab:coverage:on$ */
 const intern = {
     // NOTE: excludes data field `d`
     entver_fields: [

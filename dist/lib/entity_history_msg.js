@@ -1,13 +1,11 @@
 /* Copyright (c) 2020 voxgig and other contributors, MIT License */
-/* $lab:coverage:off$ */
 'use strict';
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.entity_history_msg = void 0;
+exports.entity_history_msg = entity_history_msg;
 const intern_1 = __importDefault(require("./intern"));
-/* $lab:coverage:on$ */
 async function entity_history_msg(msg) {
     let seneca = this;
     let size = msg.size || 111;
@@ -79,5 +77,4 @@ async function entity_history_msg(msg) {
     work.out.ok = null != work.out.items;
     return work.out;
 }
-exports.entity_history_msg = entity_history_msg;
 //# sourceMappingURL=entity_history_msg.js.map

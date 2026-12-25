@@ -1,9 +1,7 @@
 /* Copyright (c) 2020 voxgig and other contributors, MIT License */
-/* $lab:coverage:off$ */
 'use strict';
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.entity_load_msg = void 0;
-/* $lab:coverage:on$ */
+exports.entity_load_msg = entity_load_msg;
 // load specific version
 async function entity_load_msg(msg) {
     let seneca = this;
@@ -48,5 +46,4 @@ async function entity_load_msg(msg) {
     work.out$.ok = null != work.out$.item;
     return work.out$;
 }
-exports.entity_load_msg = entity_load_msg;
 //# sourceMappingURL=entity_load_msg.js.map
