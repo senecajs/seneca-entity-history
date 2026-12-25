@@ -1,9 +1,7 @@
 /* Copyright (c) 2020 voxgig and other contributors, MIT License */
-/* $lab:coverage:off$ */
 'use strict';
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.entity_restore_msg = void 0;
-/* $lab:coverage:on$ */
+exports.entity_restore_msg = entity_restore_msg;
 async function entity_restore_msg(msg) {
     let seneca = this;
     let work = {
@@ -45,5 +43,4 @@ async function entity_restore_msg(msg) {
     work.out$.ok = null != work.out$.item;
     return work.out$;
 }
-exports.entity_restore_msg = entity_restore_msg;
 //# sourceMappingURL=entity_restore_msg.js.map

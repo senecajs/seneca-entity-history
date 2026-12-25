@@ -1,8 +1,5 @@
 /* Copyright (c) 2020 voxgig and other contributors, MIT License */
-/* $lab:coverage:off$ */
 'use strict'
-
-/* $lab:coverage:on$ */
 
 
 // load specific version

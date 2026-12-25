@@ -1,10 +1,7 @@
 /* Copyright (c) 2020 voxgig and other contributors, MIT License */
-/* $lab:coverage:off$ */
 'use strict'
 
 import intern from './intern'
-
-/* $lab:coverage:on$ */
 
 
 // TODO: this should not be necessary
@@ -29,7 +26,7 @@ export function make_cmd_save_history_msg(options: any) {
 
     // Avoid infinite loops
     if (entity$.endsWith('sys/entver')) {
-      return this.prior(msg, meta)
+      return this.prior(msg)
     }
 
     let ent = seneca.entity(msg.ent)
@@ -39,7 +36,7 @@ export function make_cmd_save_history_msg(options: any) {
     let entprev = await ent.load$(ent.id)
 
     // Return this entity.
-    let orig_entout = await this.prior(msg, meta)
+    let orig_entout = await this.prior(msg)
 
     // Snapshot: use this to generate version.
     let entout = orig_entout.clone$()
@@ -77,7 +74,7 @@ export function make_cmd_save_history_msg(options: any) {
         : options.build_who.call(this, entprev, changed, entout, ...arguments)
 
     let what: any =
-      null == options.build_who
+      null == options.build_what
         ? {}
         : options.build_what.call(this, entprev, changed, entout, ...arguments)
 
@@ -102,7 +99,10 @@ export function make_cmd_save_history_msg(options: any) {
       await intern.history(histspec)
     }
     else {
-      intern.history(histspec)
+      // The save has replied, so there is no caller to pass an error to.
+      // Not handling it would stop the process.
+      intern.history(histspec).catch((err: any) =>
+        seneca.log.error('history-error', entity$, err))
     }
 
 

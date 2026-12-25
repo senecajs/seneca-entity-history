@@ -1,10 +1,7 @@
 /* Copyright (c) 2020 voxgig and other contributors, MIT License */
-/* $lab:coverage:off$ */
 'use strict'
 
 import intern from './intern'
-
-/* $lab:coverage:on$ */
 
 
 export async function entity_history_msg(msg: {
@@ -117,6 +114,9 @@ export async function entity_history_msg(msg: {
   return work.out
 }
 
+
+/* node:coverage disable */
+// Design notes: no code below.
 
 /*
 

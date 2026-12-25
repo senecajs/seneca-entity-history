@@ -1,8 +1,5 @@
 /* Copyright (c) 2020 voxgig and other contributors, MIT License */
-/* $lab:coverage:off$ */
 'use strict'
-
-/* $lab:coverage:on$ */
 
 // TODO: options.ents should support zone/base/name canons
 
@@ -14,11 +11,18 @@ import { entity_load_msg } from './lib/entity_load_msg'
 import { make_cmd_save_history_msg } from './lib/make_cmd_save_history_msg'
 
 module.exports = entity_history
-module.exports.defaults = {
+module.exports.defaults = ({ valid }: { valid: any }) => ({
+  // Entities to track, as patterns of zone, base and name: 'base:foo'.
   ents: [],
-  build_who: null, // function to generate who object
-  wait: false, // wait for history to save before returning
-}
+
+  // Optional functions that generate the who and what objects of a version.
+  // Called with (previous entity, changed fields, saved entity, msg, meta).
+  build_who: valid.Skip(valid.Check(optional_function)),
+  build_what: valid.Skip(valid.Check(optional_function)),
+
+  // Wait for the history to save before replying to the save message.
+  wait: false,
+})
 module.exports.errors = {}
 module.exports.doc = Doc
 
@@ -32,7 +36,7 @@ function entity_history(options: any) {
   for (let canon of options.ents) {
     let ent_save_pat = {
       ...seneca.util.Jsonic(canon),
-      ...{ role: 'entity', cmd: 'save' },
+      ...{ sys: 'entity', cmd: 'save' },
     }
     seneca.message(ent_save_pat, cmd_save_history_msg)
   }
@@ -46,4 +50,9 @@ function entity_history(options: any) {
   return {
     name: 'entity-history',
   }
+}
+
+// NOTE: valid.Skip(Function) accepts any value, so check for a function here.
+function optional_function(value: any) {
+  return null == value || 'function' === typeof value
 }
